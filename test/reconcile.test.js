@@ -224,3 +224,39 @@ test('API: 용량별 가격, 최소 주문 수량, 상품별 발송 합계', asy
     server.close();
   }
 });
+
+test('API: 상품 사진 올리기', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
+  const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'uploads-'));
+  const server = createApp(openDb(':memory:'), { uploadDir }).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
+  const upload = (body, type, cookie = '') =>
+    fetch(base + '/api/admin/uploads', { method: 'POST', headers: { 'Content-Type': type, cookie }, body });
+  try {
+    assert.strictEqual((await upload(jpg, 'image/jpeg')).status, 401);
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: process.env.ADMIN_PASSWORD }),
+    });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+
+    // 사진이 아닌 파일(이름만 사진인 것 포함)은 막는다
+    assert.strictEqual((await upload(Buffer.from('<script>'), 'image/jpeg', cookie)).status, 400);
+    assert.strictEqual((await upload(Buffer.from('hello'), 'text/plain', cookie)).status, 400);
+
+    const r = await upload(jpg, 'image/jpeg', cookie);
+    assert.strictEqual(r.status, 200);
+    const { url } = await r.json();
+    assert.match(url, /^\/uploads\/\d+-[0-9a-f]+\.jpg$/);
+    const served = await fetch(base + url);
+    assert.strictEqual(served.status, 200);
+    assert.deepStrictEqual(Buffer.from(await served.arrayBuffer()), jpg);
+  } finally {
+    server.close();
+    fs.rmSync(uploadDir, { recursive: true, force: true });
+  }
+});

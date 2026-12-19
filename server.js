@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
 const { openDb, nextOrderId } = require('./src/db');
@@ -12,6 +13,8 @@ const SHOP_LOCATION = process.env.SHOP_LOCATION || '경북 청도';
 const UNIT = process.env.UNIT || '팩'; // 새 상품의 기본 수량 단위 (팩, 봉, 박스 ...)
 const BANK_ACCOUNT = process.env.BANK_ACCOUNT || '(입금 계좌를 BANK_ACCOUNT 환경변수에 적어 주세요)';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
+// 판매자가 올린 상품 사진 (데이터베이스처럼 지워지지 않는 곳에 둔다)
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, 'data', 'uploads');
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,11 +49,20 @@ function productFields(b, creating) {
   return f;
 }
 
-function createApp(db = openDb()) {
+// 사진 파일인지 첫 바이트로 확인한다.
+function imageExt(buf) {
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') return 'webp';
+  return null;
+}
+
+function createApp(db = openDb(), { uploadDir = UPLOAD_DIR } = {}) {
   const app = express();
   app.set('trust proxy', true); // 호스팅(https) 뒤에서도 올바른 주소로 OG 링크를 만들기 위해
   app.use(express.json());
   app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
+  app.use('/uploads', express.static(uploadDir, { maxAge: '30d', immutable: true }));
 
   // ---------- 판매자 로그인 (비밀번호 하나, 쿠키 세션) ----------
   const sessions = new Set();
@@ -154,6 +166,23 @@ ${imageUrl ? `<meta property="og:image" content="${esc(imageUrl)}">` : ''}
     })();
     res.json({ id, productName: priced.productName, unit: p.unit, amount: priced.price * quantity, bankAccount: BANK_ACCOUNT });
   });
+
+  // ---------- 판매자: 사진 올리기 ----------
+  // 화면에서 줄인 사진을 그대로 받아 저장하고, 사진 주소를 돌려준다.
+  app.post(
+    '/api/admin/uploads',
+    requireAdmin,
+    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    (req, res) => {
+      const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const ext = buf.length ? imageExt(buf) : null;
+      if (!ext) return res.status(400).json({ error: 'JPG, PNG, WEBP 사진만 올릴 수 있어요.' });
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const name = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+      fs.writeFileSync(path.join(uploadDir, name), buf);
+      res.json({ url: `/uploads/${name}` });
+    }
+  );
 
   // ---------- 판매자: 상품 ----------
   app.get('/api/admin/products', requireAdmin, (req, res) => {

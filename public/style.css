@@ -56,3 +56,7 @@ fieldset.opts input { width: auto; }
 .item .noimg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #eef3ea; font-size: 44px; }
 .item .noimg small { font-size: 13px; color: var(--muted); }
 .product .hero { max-height: 560px; object-fit: cover; }
+.photo-field { display: flex; gap: 14px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+.photo-field img { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.file-btn { display: inline-block; margin: 0; padding: 10px 16px; border-radius: 8px; background: var(--fg); color: #fff; font-weight: 600; cursor: pointer; }
+.file-btn input { display: none; }

@@ -104,7 +104,15 @@
         </div>
         <label>용량별 가격 <span class="muted">(용량이 여러 개일 때만. 한 줄에 하나씩, 예: 50g=3500)</span>
           <textarea name="options_text" rows="3" placeholder="50g=3500&#10;100g=5000"></textarea></label>
-        <label>사진 주소(URL) <input name="image_url" placeholder="https://..."></label>
+        <div class="photo-field">
+          <img id="photo-preview" class="hidden" alt="상품 사진 미리보기">
+          <div>
+            <label class="file-btn">사진 선택<input type="file" id="photo-file" accept="image/*"></label>
+            <button type="button" class="ghost small hidden" id="photo-remove">사진 빼기</button>
+            <p class="muted" id="photo-status">휴대폰 앨범이나 카메라에서 고르면 자동으로 줄여서 올려요.</p>
+            <input type="hidden" name="image_url">
+          </div>
+        </div>
         <label>설명 <textarea name="description" rows="3"></textarea></label>
         <div class="row">
           <button id="product-submit">등록</button>

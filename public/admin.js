@@ -129,6 +129,7 @@ function startEdit(id) {
   const f = $('#product-form');
   editingId = id;
   for (const k of ['name', 'price', 'image_url', 'description', 'unit', 'min_qty', 'options_text']) f[k].value = p[k] ?? '';
+  showPhoto(p.image_url);
   if (p.options.length) f.price.value = '';
   $('#product-form-title').textContent = `상품 수정 (${p.id}번)`;
   $('#product-submit').textContent = '저장';
@@ -139,6 +140,7 @@ function startEdit(id) {
 function endEdit() {
   editingId = null;
   $('#product-form').reset();
+  showPhoto('');
   $('#product-form-title').textContent = '상품 등록';
   $('#product-submit').textContent = '등록';
   $('#product-cancel').classList.add('hidden');
@@ -150,6 +152,51 @@ $('#products-table').addEventListener('change', async (e) => {
   await api(`/api/admin/products/${e.target.dataset.active}`, { method: 'PATCH', body: { active: e.target.checked ? 1 : 0 } });
   refresh();
 });
+
+// ---------- 사진 올리기 ----------
+// 휴대폰 사진은 크기 때문에 긴 쪽 1200px JPG로 줄여서 올린다.
+function shrinkImage(file, max = 1200) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('사진을 줄이지 못했어요.'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이 사진 형식은 열 수 없어요. JPG나 PNG로 골라 주세요.')); };
+    img.src = url;
+  });
+}
+function showPhoto(url) {
+  const f = $('#product-form');
+  f.image_url.value = url || '';
+  $('#photo-preview').classList.toggle('hidden', !url);
+  $('#photo-remove').classList.toggle('hidden', !url);
+  if (url) $('#photo-preview').src = url;
+}
+$('#photo-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const status = $('#photo-status');
+  status.textContent = '사진을 올리는 중이에요…';
+  try {
+    const blob = await shrinkImage(file);
+    const res = await fetch('/api/admin/uploads', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '사진을 올리지 못했어요.');
+    showPhoto(data.url);
+    status.textContent = editingId ? '사진을 올렸어요. 저장을 눌러야 상품에 반영돼요.' : '사진을 올렸어요.';
+  } catch (err) {
+    status.textContent = err.message;
+  }
+});
+$('#photo-remove').addEventListener('click', () => showPhoto(''));
 
 // ---------- 폼 ----------
 $('#product-form').addEventListener('submit', async (e) => {
