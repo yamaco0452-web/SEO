@@ -35,6 +35,8 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 
 // ---------- 데이터 그리기 ----------
 let orders = [];
+let UNIT = '개';
+fetch('/api/shop').then((r) => r.json()).then((s) => { UNIT = s.unit; });
 let products = [];
 
 async function refresh() {
@@ -46,7 +48,7 @@ async function refresh() {
 }
 
 function renderShipping({ ship, excluded, count, totalQuantity }) {
-  $('#ship-summary').textContent = `오늘 보낼 주문 ${count}건 · 총 ${totalQuantity}세트`;
+  $('#ship-summary').textContent = `오늘 보낼 주문 ${count}건 · 총 ${totalQuantity}${UNIT}`;
   $('#ship-table').innerHTML = '<tr><th>주문번호</th><th>받는 분</th><th>연락처</th><th>배송지</th><th>상품명</th><th>수량</th><th>배송메모</th></tr>' +
     (ship.map((o) => `<tr><td>${esc(o.id)}</td><td>${esc(o.buyer_name)}</td><td>${esc(o.phone)}</td><td>${esc(o.address)}</td>
       <td>${esc(o.product_name)}</td><td>${esc(o.quantity)}</td><td>${esc(o.memo)}</td></tr>`).join('') ||
@@ -70,7 +72,7 @@ function renderOrders() {
       <td><label style="margin:0"><input type="checkbox" style="width:auto" data-paid="${esc(o.id)}" ${o.paid ? 'checked' : ''}> 입금</label></td>
     </tr>`).join('') || '<tr><td colspan="8" class="muted">주문이 없어요.</td></tr>');
   $('#change-order').innerHTML = orders.filter((o) => !o.shipped_at)
-    .map((o) => `<option value="${esc(o.id)}">${esc(o.id)} · ${esc(o.buyer_name)} · ${esc(o.final.quantity)}세트</option>`).join('');
+    .map((o) => `<option value="${esc(o.id)}">${esc(o.id)} · ${esc(o.buyer_name)} · ${esc(o.final.quantity)}${UNIT}</option>`).join('');
   $('#manual-product').innerHTML = products.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
 }
 

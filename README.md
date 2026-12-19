@@ -1,6 +1,6 @@
-# SEO 마켓
+# 밭뜨레정원 쇼핑몰
 
-인스타그램으로 홍보하고 주문을 받는 작은 판매 사이트예요.
+경북 청도 밭뜨레정원(VATTRE)의 무농약 허브샐러드 채소를 인스타그램으로 홍보하고 주문받는 판매 사이트예요.
 
 ## 할 수 있는 일
 
@@ -27,12 +27,13 @@ Node.js 22 이상이 필요해요.
 
 ```bash
 npm install
-npm run demo   # (선택) 안내문 예시 S01~S08 데이터 넣기
+npm run demo   # (선택) 허브샐러드 예시 상품과 S01~S08 예시 주문 넣기
 npm start      # http://localhost:3000 , 판매자: http://localhost:3000/admin.html
 ```
 
 설정은 환경변수로 해요(`.env.example` 참고). 실제로 운영할 때는 **반드시 `ADMIN_PASSWORD`를 바꾸세요**.
 설정하지 않으면 기본값 `admin1234`가 쓰여요.
+가게 이름(`SHOP_NAME`), 소개 문구(`SHOP_TAGLINE`), 지역(`SHOP_LOCATION`), 수량 단위(`UNIT`, 기본 `봉`)도 바꿀 수 있어요.
 
 ```bash
 npm test

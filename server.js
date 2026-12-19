@@ -5,7 +5,10 @@ const { openDb, nextOrderId } = require('./src/db');
 const { CHANGEABLE_FIELDS, applyChanges, buildShippingList } = require('./src/reconcile');
 const { shippingWorkbook } = require('./src/excel');
 
-const SHOP_NAME = process.env.SHOP_NAME || 'SEO 마켓';
+const SHOP_NAME = process.env.SHOP_NAME || '밭뜨레정원';
+const SHOP_TAGLINE = process.env.SHOP_TAGLINE || '흙에서 자란 무농약 샐러드 채소';
+const SHOP_LOCATION = process.env.SHOP_LOCATION || '경북 청도';
+const UNIT = process.env.UNIT || '봉'; // 수량 단위 (봉, 팩, 박스 ...)
 const BANK_ACCOUNT = process.env.BANK_ACCOUNT || '(입금 계좌를 BANK_ACCOUNT 환경변수에 적어 주세요)';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
 
@@ -15,6 +18,7 @@ const now = () => new Date().toISOString();
 
 function createApp(db = openDb()) {
   const app = express();
+  app.set('trust proxy', true); // 호스팅(https) 뒤에서도 올바른 주소로 OG 링크를 만들기 위해
   app.use(express.json());
   app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
 
@@ -44,7 +48,7 @@ function createApp(db = openDb()) {
   app.get('/api/admin/me', requireAdmin, (req, res) => res.json({ ok: true }));
 
   // ---------- 구매자 ----------
-  app.get('/api/shop', (req, res) => res.json({ name: SHOP_NAME, bankAccount: BANK_ACCOUNT }));
+  app.get('/api/shop', (req, res) => res.json({ name: SHOP_NAME, tagline: SHOP_TAGLINE, location: SHOP_LOCATION, unit: UNIT, bankAccount: BANK_ACCOUNT }));
   app.get('/api/products', (req, res) => {
     res.json(db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY id DESC').all());
   });
@@ -54,6 +58,7 @@ function createApp(db = openDb()) {
     const p = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(req.params.id);
     if (!p) return res.status(404).send('상품을 찾을 수 없어요.');
     const url = `${req.protocol}://${req.get('host')}/p/${p.id}`;
+    const imageUrl = p.image_url && p.image_url.startsWith('/') ? `${req.protocol}://${req.get('host')}${p.image_url}` : p.image_url;
     res.send(`<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -61,11 +66,11 @@ function createApp(db = openDb()) {
 <meta property="og:type" content="product">
 <meta property="og:title" content="${esc(p.name)}">
 <meta property="og:description" content="${esc(p.description || `${p.price.toLocaleString('ko-KR')}원`)}">
-${p.image_url ? `<meta property="og:image" content="${esc(p.image_url)}">` : ''}
+${imageUrl ? `<meta property="og:image" content="${esc(imageUrl)}">` : ''}
 <meta property="og:url" content="${esc(url)}">
 <link rel="stylesheet" href="/style.css">
 </head><body>
-<header class="top"><a href="/">${esc(SHOP_NAME)}</a></header>
+<header class="top"><a href="/">${esc(SHOP_NAME)}</a><span class="right">${esc(SHOP_TAGLINE)}</span></header>
 <main class="wrap product" data-product-id="${p.id}" data-price="${p.price}">
   ${p.image_url ? `<img class="hero" src="${esc(p.image_url)}" alt="${esc(p.name)}">` : ''}
   <h1>${esc(p.name)}</h1>
@@ -75,7 +80,7 @@ ${p.image_url ? `<meta property="og:image" content="${esc(p.image_url)}">` : ''}
 
   <form id="order-form" class="card">
     <h2>주문하기</h2>
-    <label>수량 <input name="quantity" type="number" min="1" value="1" required></label>
+    <label>수량 (${esc(UNIT)}) <input name="quantity" type="number" min="1" value="1" required></label>
     <label>받는 분 <input name="buyer_name" required></label>
     <label>연락처 <input name="phone" type="tel" placeholder="010-0000-0000" required></label>
     <label>배송지 <input name="address" required></label>
