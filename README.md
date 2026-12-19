@@ -28,7 +28,8 @@ Node.js 22 이상이 필요해요.
 
 ```bash
 npm install
-npm run demo   # (선택) 판매 상품 3가지와 예시 주문 S01~S08 넣기
+npm run setup  # 판매 상품 3가지 넣기 (처음 한 번)
+npm run demo   # (연습용) 상품과 예시 주문 S01~S08 넣기 — 실제 운영에서는 쓰지 마세요
 npm start      # http://localhost:3000 , 판매자: http://localhost:3000/admin.html
 ```
 
@@ -47,13 +48,32 @@ npm test
 | `server.js` | 웹 서버와 API |
 | `src/reconcile.js` | 주문서와 변경 요청 대조, 발송/제외 분류 (핵심 규칙) |
 | `src/excel.js` | 발송 엑셀 만들기 |
+| `scripts/seed.js` | 처음 판매 상품 넣기 (`npm run setup`) |
+| `render.yaml` | Render 배포 설정 |
 | `src/db.js` | SQLite 데이터베이스(`data/shop.db`) |
 | `data/uploads/` | 판매자가 올린 상품 사진 (`UPLOAD_DIR`로 위치 변경 가능) |
 | `public/` | 화면 (쇼핑몰, 상품 주문, 판매자 관리) |
 | `test/` | 테스트 |
 
+## 인터넷에 공개하기 (Render)
+
+`render.yaml`에 설정이 다 들어 있어서 화면에서 몇 번만 누르면 돼요.
+
+1. `main` 브랜치에 이 코드가 머지되어 있어야 해요.
+2. https://render.com 에 GitHub 계정으로 가입해요.
+3. **New → Blueprint**를 누르고 이 저장소를 골라요.
+4. 두 가지 값을 물어보면 적어요.
+   - `ADMIN_PASSWORD`: 판매자 화면 비밀번호. 남이 짐작하기 어렵게 길게 적으세요.
+   - `BANK_ACCOUNT`: 입금 계좌 (예: `농협 000-0000-0000-00 (예금주 이름)`)
+5. **Apply**를 누르고 몇 분 기다리면 `https://vattre-garden.onrender.com` 같은 주소가 생겨요.
+6. `주소/admin.html`에서 로그인해 상품과 사진을 확인해요.
+7. 인스타그램 **프로필 편집 → 링크**에 쇼핑몰 주소를 넣어요.
+
+- 주문 데이터와 사진은 Render 디스크(`/var/data`)에 저장돼서, 코드를 고쳐 다시 배포해도 남아요.
+- 디스크를 쓰려면 유료 플랜(starter)이 필요해요. 가격은 Render 요금 안내에서 확인하세요.
+- `main`에 새 코드가 머지되면 자동으로 다시 배포돼요.
+
 ## 다음 단계 후보
 
-- 인터넷에 공개하기: Render, Railway, Fly.io처럼 디스크가 유지되는 호스팅이 필요해요(`data/` 폴더의 주문 데이터와 상품 사진 보관).
 - 카드 결제(토스페이먼츠, 포트원 등)
 - 인스타그램 쇼핑 태그 연동: Meta 비즈니스 계정과 커머스 관리자 승인이 필요해요.

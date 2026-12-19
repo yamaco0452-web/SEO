@@ -1,11 +1,12 @@
 {
   "name": "seo",
   "version": "1.0.0",
-  "description": "SEO 마켓: 인스타그램 연동 판매 사이트",
+  "description": "밭뜨레정원 쇼핑몰: 인스타그램으로 홍보하는 무농약 채소 판매 사이트",
   "scripts": {
     "test": "node --test",
     "start": "node server.js",
-    "demo": "node scripts/seed-demo.js"
+    "demo": "node scripts/seed.js --demo",
+    "setup": "node scripts/seed.js"
   },
   "repository": {
     "type": "git",
@@ -22,5 +23,8 @@
     "better-sqlite3": "^13.2.0",
     "exceljs": "^4.4.0",
     "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

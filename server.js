@@ -297,6 +297,10 @@ ${imageUrl ? `<meta property="og:image" content="${esc(imageUrl)}">` : ''}
 }
 
 if (require.main === module) {
+  if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
+    console.error('ADMIN_PASSWORD 환경변수를 설정해야 서버를 켤 수 있어요. (기본 비밀번호로 공개되는 것을 막기 위해)');
+    process.exit(1);
+  }
   const port = Number(process.env.PORT || 3000);
   createApp().listen(port, () => {
     console.log(`${SHOP_NAME} 실행 중: http://localhost:${port}`);

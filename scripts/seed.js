@@ -1,9 +1,12 @@
-// 실제 판매 상품과 예시 주문(S01~S08)을 넣는다.  사용법: npm run demo
+// 처음 실행할 때 판매 상품 3가지를 넣는다.          사용법: npm run setup
+// --demo 를 붙이면 연습용 예시 주문(S01~S08)도 넣는다. 사용법: npm run demo
+// 상품이 이미 있으면 아무것도 하지 않는다. (판매자 화면에서 고친 내용을 덮어쓰지 않기 위해)
+const DEMO = process.argv.includes('--demo');
 const { openDb, nextOrderId } = require('../src/db');
 
 const db = openDb();
 if (db.prepare('SELECT COUNT(*) AS n FROM products').get().n > 0) {
-  console.log('이미 상품이 있어서 데모 데이터를 넣지 않았어요. (data/shop.db 를 지우면 처음부터 시작해요)');
+  console.log('이미 상품이 있어서 그대로 두었어요.');
   process.exit(0);
 }
 
@@ -29,6 +32,11 @@ addProduct.run({
   name: '무농약 딜', price: 3500, description: '경북 청도 밭뜨레정원에서 농약 없이 키운 딜이에요.',
   image_url: '', unit: '팩', min_qty: 1, options: sizes,
 });
+
+if (!DEMO) {
+  console.log('판매 상품 3가지를 넣었어요.');
+  process.exit(0);
+}
 
 // 예시 주문: [받는 분, 상품명(주문서에 적히는 이름), 수량, 배송지, 메모, 입금]
 const S = '무농약 허브샐러드 200g';
@@ -57,4 +65,4 @@ insChange.run('S03', 'status', '취소', t(10, 30), '주문 취소할게요');
 insChange.run('S04', 'status', '보류', t(11, 0), '다음 주에 보내 주세요');
 insChange.run('S08', 'status', '취소', t(11, 20), '취소 부탁드려요');
 
-console.log('상품 3개와 예시 주문을 넣었어요. npm start 로 실행한 뒤 /admin.html 에서 확인하세요.');
+console.log('판매 상품 3가지와 연습용 예시 주문을 넣었어요. npm start 로 실행한 뒤 /admin.html 에서 확인하세요.');
