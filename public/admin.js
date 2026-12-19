@@ -1,5 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const localTime = (iso) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const won = (n) => Number(n).toLocaleString('ko-KR');
 const FIELD_LABEL = { quantity: '수량', address: '배송지', memo: '배송메모', buyer_name: '받는 분', phone: '연락처', status: '주문 상태' };
 
@@ -83,7 +84,7 @@ $('#orders-table').addEventListener('change', async (e) => {
 function renderChanges() {
   const all = orders.flatMap((o) => o.changes).sort((a, b) => b.received_at.localeCompare(a.received_at));
   $('#changes-table').innerHTML = '<tr><th>받은 시각</th><th>주문번호</th><th>항목</th><th>새 값</th><th>메모</th><th></th></tr>' +
-    (all.map((c) => `<tr><td>${esc(c.received_at.replace('T', ' ').slice(0, 16))}</td><td>${esc(c.order_id)}</td>
+    (all.map((c) => `<tr><td>${esc(localTime(c.received_at))}</td><td>${esc(c.order_id)}</td>
       <td>${esc(FIELD_LABEL[c.field] || c.field)}</td><td>${esc(c.value)}</td><td>${esc(c.note)}</td>
       <td><button class="ghost small" data-del="${c.id}">삭제</button></td></tr>`).join('') ||
       '<tr><td colspan="6" class="muted">기록된 변경 요청이 없어요.</td></tr>');
