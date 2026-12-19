@@ -1,0 +1,167 @@
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const won = (n) => Number(n).toLocaleString('ko-KR');
+const FIELD_LABEL = { quantity: '수량', address: '배송지', memo: '배송메모', buyer_name: '받는 분', phone: '연락처', status: '주문 상태' };
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && url !== '/api/admin/login') showLogin();
+  if (!res.ok) throw new Error(data.error || '오류가 났어요.');
+  return data;
+}
+
+// ---------- 로그인 ----------
+function showLogin() { $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#logout').classList.add('hidden'); }
+function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#logout').classList.remove('hidden'); refresh(); }
+$('#login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await api('/api/admin/login', { method: 'POST', body: { password: e.target.password.value } }); showApp(); }
+  catch (err) { $('#login-err').textContent = err.message; }
+});
+$('#logout').addEventListener('click', async () => { await api('/api/admin/logout', { method: 'POST' }); showLogin(); });
+api('/api/admin/me').then(showApp).catch(() => {});
+
+// ---------- 탭 ----------
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.tab));
+}));
+
+// ---------- 데이터 그리기 ----------
+let orders = [];
+let products = [];
+
+async function refresh() {
+  [orders, products] = await Promise.all([api('/api/admin/orders'), api('/api/admin/products')]);
+  renderShipping(await api('/api/admin/shipping'));
+  renderOrders();
+  renderChanges();
+  renderProducts();
+}
+
+function renderShipping({ ship, excluded, count, totalQuantity }) {
+  $('#ship-summary').textContent = `오늘 보낼 주문 ${count}건 · 총 ${totalQuantity}세트`;
+  $('#ship-table').innerHTML = '<tr><th>주문번호</th><th>받는 분</th><th>연락처</th><th>배송지</th><th>상품명</th><th>수량</th><th>배송메모</th></tr>' +
+    (ship.map((o) => `<tr><td>${esc(o.id)}</td><td>${esc(o.buyer_name)}</td><td>${esc(o.phone)}</td><td>${esc(o.address)}</td>
+      <td>${esc(o.product_name)}</td><td>${esc(o.quantity)}</td><td>${esc(o.memo)}</td></tr>`).join('') ||
+      '<tr><td colspan="7" class="muted">보낼 주문이 없어요.</td></tr>');
+  $('#excl-table').innerHTML = '<tr><th>주문번호</th><th>주문자</th><th>사유</th></tr>' +
+    (excluded.map((o) => `<tr><td>${esc(o.id)}</td><td>${esc(o.buyer_name)}</td><td><span class="tag warn">${esc(o.reason)}</span></td></tr>`).join('') ||
+      '<tr><td colspan="3" class="muted">제외된 주문이 없어요.</td></tr>');
+}
+
+// 변경된 값은 "원래 → 최종"으로 보여 준다.
+const cell = (o, k) => (String(o[k] ?? '') !== String(o.final[k] ?? '')
+  ? `<span class="muted"><s>${esc(o[k])}</s></span> <span class="changed">${esc(o.final[k])}</span>`
+  : esc(o[k]));
+
+function renderOrders() {
+  $('#orders-table').innerHTML = '<tr><th>주문번호</th><th>주문자</th><th>상품</th><th>수량</th><th>배송지</th><th>배송메모</th><th>상태</th><th>입금</th></tr>' +
+    (orders.map((o) => `<tr>
+      <td>${esc(o.id)}</td><td>${cell(o, 'buyer_name')}<br><span class="muted">${cell(o, 'phone')}</span></td>
+      <td>${esc(o.product_name)}</td><td>${cell(o, 'quantity')}</td><td>${cell(o, 'address')}</td><td>${cell(o, 'memo')}</td>
+      <td>${o.shipped_at ? '<span class="tag ok">발송 완료</span>' : cell(o, 'status')}</td>
+      <td><label style="margin:0"><input type="checkbox" style="width:auto" data-paid="${esc(o.id)}" ${o.paid ? 'checked' : ''}> 입금</label></td>
+    </tr>`).join('') || '<tr><td colspan="8" class="muted">주문이 없어요.</td></tr>');
+  $('#change-order').innerHTML = orders.filter((o) => !o.shipped_at)
+    .map((o) => `<option value="${esc(o.id)}">${esc(o.id)} · ${esc(o.buyer_name)} · ${esc(o.final.quantity)}세트</option>`).join('');
+  $('#manual-product').innerHTML = products.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+}
+
+$('#orders-table').addEventListener('change', async (e) => {
+  const id = e.target.dataset.paid;
+  if (!id) return;
+  await api(`/api/admin/orders/${id}`, { method: 'PATCH', body: { paid: e.target.checked } });
+  refresh();
+});
+
+function renderChanges() {
+  const all = orders.flatMap((o) => o.changes).sort((a, b) => b.received_at.localeCompare(a.received_at));
+  $('#changes-table').innerHTML = '<tr><th>받은 시각</th><th>주문번호</th><th>항목</th><th>새 값</th><th>메모</th><th></th></tr>' +
+    (all.map((c) => `<tr><td>${esc(c.received_at.replace('T', ' ').slice(0, 16))}</td><td>${esc(c.order_id)}</td>
+      <td>${esc(FIELD_LABEL[c.field] || c.field)}</td><td>${esc(c.value)}</td><td>${esc(c.note)}</td>
+      <td><button class="ghost small" data-del="${c.id}">삭제</button></td></tr>`).join('') ||
+      '<tr><td colspan="6" class="muted">기록된 변경 요청이 없어요.</td></tr>');
+}
+$('#changes-table').addEventListener('click', async (e) => {
+  if (!e.target.dataset.del || !confirm('이 변경 요청을 지울까요?')) return;
+  await api(`/api/admin/changes/${e.target.dataset.del}`, { method: 'DELETE' });
+  refresh();
+});
+
+function renderProducts() {
+  $('#products-table').innerHTML = '<tr><th>번호</th><th>상품명</th><th>가격</th><th>판매</th><th>공유 링크</th></tr>' +
+    (products.map((p) => `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${won(p.price)}원</td>
+      <td><label style="margin:0"><input type="checkbox" style="width:auto" data-active="${p.id}" ${p.active ? 'checked' : ''}> 판매 중</label></td>
+      <td><button class="ghost small" data-copy="${location.origin}/p/${p.id}">링크 복사</button></td></tr>`).join('') ||
+      '<tr><td colspan="5" class="muted">상품이 없어요.</td></tr>');
+}
+$('#products-table').addEventListener('click', async (e) => {
+  if (!e.target.dataset.copy) return;
+  await navigator.clipboard.writeText(e.target.dataset.copy);
+  e.target.textContent = '복사됨';
+});
+$('#products-table').addEventListener('change', async (e) => {
+  if (!e.target.dataset.active) return;
+  await api(`/api/admin/products/${e.target.dataset.active}`, { method: 'PATCH', body: { active: e.target.checked ? 1 : 0 } });
+  refresh();
+});
+
+// ---------- 폼 ----------
+$('#product-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('/api/admin/products', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset();
+  refresh();
+});
+
+$('#manual-order').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  const p = products.find((x) => String(x.id) === body.product_id);
+  body.product_name = p ? p.name : '';
+  body.paid = !!body.paid;
+  try { await api('/api/admin/orders', { method: 'POST', body }); e.target.reset(); refresh(); }
+  catch (err) { alert(err.message); }
+});
+
+function renderValueInput() {
+  $('#value-slot').innerHTML = $('#change-field').value === 'status'
+    ? '<select name="value"><option value="취소">취소</option><option value="보류">발송 보류</option><option value="접수">다시 접수(보류 해제)</option></select>'
+    : `<input name="value" ${$('#change-field').value === 'quantity' ? 'type="number" min="1"' : ''} required>`;
+}
+$('#change-field').addEventListener('change', renderValueInput);
+renderValueInput();
+
+function nowLocal() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+$('#change-time').value = nowLocal();
+
+$('#change-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  body.received_at = new Date(body.received_at || Date.now()).toISOString();
+  try {
+    await api('/api/admin/changes', { method: 'POST', body });
+    $('#change-err').textContent = '';
+    e.target.value.value = '';
+    e.target.note.value = '';
+    $('#change-time').value = nowLocal();
+    refresh();
+  } catch (err) { $('#change-err').textContent = err.message; }
+});
+
+$('#complete').addEventListener('click', async () => {
+  if (!confirm('발송 목록에 있는 주문을 모두 발송 완료로 표시할까요?')) return;
+  const { shipped } = await api('/api/admin/shipping/complete', { method: 'POST' });
+  alert(`${shipped.length}건을 발송 완료로 표시했어요.`);
+  refresh();
+});

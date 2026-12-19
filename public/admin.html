@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판매자 관리</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a href="/">쇼핑몰 보기</a> <span>판매자 관리</span>
+  <button class="ghost small right hidden" id="logout">로그아웃</button></header>
+
+<main class="wrap">
+  <form id="login" class="card hidden" style="max-width:360px">
+    <h2>판매자 로그인</h2>
+    <label>비밀번호 <input name="password" type="password" required></label>
+    <button>로그인</button>
+    <p class="err" id="login-err"></p>
+  </form>
+
+  <section id="app" class="hidden">
+    <nav class="tabs">
+      <button data-tab="ship" class="on">오늘 발송</button>
+      <button data-tab="orders">주문</button>
+      <button data-tab="change">변경 요청 입력</button>
+      <button data-tab="products">상품</button>
+    </nav>
+
+    <!-- 오늘 발송 -->
+    <div data-pane="ship">
+      <div class="card">
+        <p class="summary" id="ship-summary"></p>
+        <p class="muted">주문서와 고객 변경 요청을 주문번호로 대조해 마지막 요청을 반영했어요.
+          취소, 발송 보류, 미입금, 배송지 누락 건은 제외 목록에 있어요.</p>
+        <div class="row">
+          <a href="/api/admin/shipping.xlsx"><button type="button">엑셀 내려받기</button></a>
+          <button type="button" class="ghost" id="complete">발송 완료 처리</button>
+        </div>
+      </div>
+      <h3>발송 목록</h3>
+      <table id="ship-table"></table>
+      <h3>제외 목록</h3>
+      <table id="excl-table"></table>
+    </div>
+
+    <!-- 주문 -->
+    <div data-pane="orders" class="hidden">
+      <table id="orders-table"></table>
+      <form id="manual-order" class="card">
+        <h3>주문 직접 등록 <span class="muted">(인스타 DM, 전화로 받은 주문)</span></h3>
+        <div class="row">
+          <label>상품 <select name="product_id" id="manual-product"></select></label>
+          <label>수량 <input name="quantity" type="number" min="1" value="1" required></label>
+          <label>받는 분 <input name="buyer_name" required></label>
+          <label>연락처 <input name="phone"></label>
+        </div>
+        <div class="row">
+          <label>배송지 <input name="address"></label>
+          <label>배송메모 <input name="memo"></label>
+          <label style="flex:0 0 auto"><input type="checkbox" name="paid" style="width:auto"> 입금 완료</label>
+          <button>등록</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 변경 요청 입력 -->
+    <div data-pane="change" class="hidden">
+      <form id="change-form" class="card">
+        <h3>고객 문자/DM 변경 요청 기록</h3>
+        <p class="muted">같은 항목을 여러 번 바꾸면 받은 시각이 가장 늦은 요청이 반영돼요.</p>
+        <div class="row">
+          <label>주문번호 <select name="order_id" id="change-order" required></select></label>
+          <label>바꿀 항목 <select name="field" id="change-field">
+            <option value="quantity">수량</option>
+            <option value="address">배송지</option>
+            <option value="memo">배송메모</option>
+            <option value="buyer_name">받는 분</option>
+            <option value="phone">연락처</option>
+            <option value="status">주문 상태 (취소/보류)</option>
+          </select></label>
+          <label>새 값 <span id="value-slot"></span></label>
+        </div>
+        <div class="row">
+          <label>받은 시각 <input name="received_at" type="datetime-local" id="change-time"></label>
+          <label>메모 (문자 내용 등) <input name="note"></label>
+          <button>기록</button>
+        </div>
+        <p class="err" id="change-err"></p>
+      </form>
+      <table id="changes-table"></table>
+    </div>
+
+    <!-- 상품 -->
+    <div data-pane="products" class="hidden">
+      <form id="product-form" class="card">
+        <h3>상품 등록</h3>
+        <div class="row">
+          <label>상품명 <input name="name" required></label>
+          <label>가격(원) <input name="price" type="number" min="0" required></label>
+        </div>
+        <label>사진 주소(URL) <input name="image_url" placeholder="https://..."></label>
+        <label>설명 <textarea name="description" rows="3"></textarea></label>
+        <button>등록</button>
+      </form>
+      <table id="products-table"></table>
+    </div>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>

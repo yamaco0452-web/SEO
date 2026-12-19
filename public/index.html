@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEO 마켓</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a href="/" id="shop-name">SEO 마켓</a></header>
+<main class="wrap">
+  <div id="list" class="grid"></div>
+  <p id="empty" class="muted hidden">아직 등록된 상품이 없어요.</p>
+</main>
+<script>
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  fetch('/api/shop').then((r) => r.json()).then((s) => {
+    document.getElementById('shop-name').textContent = s.name;
+    document.title = s.name;
+  });
+  fetch('/api/products').then((r) => r.json()).then((items) => {
+    document.getElementById('empty').classList.toggle('hidden', items.length > 0);
+    document.getElementById('list').innerHTML = items.map((p) => `
+      <a class="item" href="/p/${p.id}">
+        ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : '<span class="noimg"></span>'}
+        <div>${esc(p.name)}<br><span class="price">${p.price.toLocaleString('ko-KR')}원</span></div>
+      </a>`).join('');
+  });
+</script>
+</body>
+</html>
