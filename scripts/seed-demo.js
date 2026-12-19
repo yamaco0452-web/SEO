@@ -21,8 +21,9 @@ const salad = addProduct.run({
 }).lastInsertRowid;
 const sizes = JSON.stringify([{ label: '50g', price: 3500 }, { label: '100g', price: 5000 }]);
 addProduct.run({
-  name: '무농약 루꼴라', price: 3500, description: '경북 청도 밭뜨레정원에서 농약 없이 키운 루꼴라예요.',
-  image_url: '', unit: '팩', min_qty: 1, options: sizes,
+  name: '무농약 루꼴라', price: 3500,
+  description: '경북 청도 밭뜨레정원의 땅에서 키운 루꼴라예요.\n무농약 인증 (농림축산식품부, 인증 제16305384호)',
+  image_url: '/images/rucola.jpg', unit: '팩', min_qty: 1, options: sizes,
 });
 addProduct.run({
   name: '무농약 딜', price: 3500, description: '경북 청도 밭뜨레정원에서 농약 없이 키운 딜이에요.',

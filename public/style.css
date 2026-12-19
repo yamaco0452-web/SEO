@@ -55,3 +55,4 @@ fieldset.opts input { width: auto; }
 .by-product span { background: #eef3ea; color: var(--accent); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
 .item .noimg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #eef3ea; font-size: 44px; }
 .item .noimg small { font-size: 13px; color: var(--muted); }
+.product .hero { max-height: 560px; object-fit: cover; }
