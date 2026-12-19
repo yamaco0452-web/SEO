@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밭뜨레정원</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a href="/" id="shop-name">밭뜨레정원</a></header>
+<main class="wrap">
+  <section class="hero-banner">
+    <img src="/images/salad-tray.jpg" alt="갓 수확한 샐러드 채소">
+    <div><h1 id="tagline">흙에서 자란 무농약 샐러드 채소</h1><p id="location"></p></div>
+  </section>
+  <div id="list" class="grid"></div>
+  <p id="empty" class="muted hidden">아직 등록된 상품이 없어요.</p>
+  <section class="card farm">
+    <h2>우리 밭 채소</h2>
+    <p class="muted">농약 없이 흙에서 키운 잎채소들이 계절에 따라 샐러드에 들어가요.</p>
+    <img src="/images/varieties-1.jpg" alt="샐러드에 들어가는 채소: 적오크, 적치커리, 황근대, 적근대, 적생채, 적로메인, 적겨자, 세잎겨자">
+  </section>
+</main>
+<footer class="foot" id="foot"></footer>
+<script>
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  fetch('/api/shop').then((r) => r.json()).then((s) => {
+    document.getElementById('shop-name').textContent = s.name;
+    document.title = s.name;
+    document.getElementById('tagline').textContent = s.tagline;
+    document.getElementById('location').textContent = `${s.location} ${s.name}에서 키웠어요`;
+    document.getElementById('foot').textContent = `${s.name} · ${s.location}`;
+  });
+  fetch('/api/products').then((r) => r.json()).then((items) => {
+    document.getElementById('empty').classList.toggle('hidden', items.length > 0);
+    document.getElementById('list').innerHTML = items.map((p) => `
+      <a class="item" href="/p/${p.id}">
+        ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : '<span class="noimg">🌿<small>사진 준비 중</small></span>'}
+        <div>${esc(p.name)}<br><span class="price">${p.price.toLocaleString('ko-KR')}원${p.options.length > 1 ? '~' : ''}</span>${p.min_qty > 1 ? `<br><span class="muted">${p.min_qty}${esc(p.unit)}부터</span>` : ''}</div>
+      </a>`).join('');
+  });
+</script>
+</body>
+</html>

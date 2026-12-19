@@ -1,0 +1,26 @@
+# Render(https://render.com) 배포 설정. Render 화면에서 이 저장소를 "Blueprint"로 연결하면 이대로 만들어져요.
+services:
+  - type: web
+    name: vattre-garden
+    runtime: node
+    region: singapore        # 한국에서 가장 가까운 지역
+    plan: starter            # 디스크(주문 데이터, 사진 보관)를 쓰려면 유료 플랜이 필요해요
+    branch: main
+    buildCommand: npm ci
+    startCommand: npm run setup && npm start
+    healthCheckPath: /api/shop
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_FILE
+        value: /var/data/shop.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: ADMIN_PASSWORD   # 판매자 화면 비밀번호: 처음 만들 때 Render가 물어봐요
+        sync: false
+      - key: BANK_ACCOUNT     # 예: 농협 000-0000-0000-00 (예금주 이름)
+        sync: false
