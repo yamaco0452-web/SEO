@@ -120,8 +120,19 @@ ${p.image_url ? `<meta property="og:image" content="${esc(p.image_url)}">` : ''}
     res.json({ id: r.lastInsertRowid });
   });
   app.patch('/api/admin/products/:id', requireAdmin, (req, res) => {
+    const b = req.body || {};
+    if (!db.prepare('SELECT 1 FROM products WHERE id = ?').get(req.params.id)) {
+      return res.status(404).json({ error: '없는 상품이에요.' });
+    }
+    if ('name' in b && !String(b.name).trim()) return res.status(400).json({ error: '상품명을 적어 주세요.' });
+    if ('price' in b && !(Number.isInteger(Number(b.price)) && Number(b.price) >= 0)) {
+      return res.status(400).json({ error: '가격을 확인해 주세요.' });
+    }
+    if ('price' in b) b.price = Number(b.price);
+    if ('active' in b) b.active = b.active ? 1 : 0;
+    // 이미 들어온 주문의 상품명은 주문 당시 이름 그대로 남는다.
     const allowed = ['name', 'price', 'description', 'image_url', 'active'];
-    for (const [k, v] of Object.entries(req.body || {})) {
+    for (const [k, v] of Object.entries(b)) {
       if (allowed.includes(k)) db.prepare(`UPDATE products SET ${k} = ? WHERE id = ?`).run(v, req.params.id);
     }
     res.json({ ok: true });

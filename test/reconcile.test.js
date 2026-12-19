@@ -130,3 +130,39 @@ test('API: 구매자 주문부터 판매자 변경 기록, 엑셀 내려받기�
     server.close();
   }
 });
+
+test('API: 상품 수정 (잘못된 값은 막고, 기존 주문의 상품명은 그대로)', async () => {
+  process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
+  const server = createApp(openDb(':memory:')).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookie = '';
+  const call = async (path, method = 'GET', body) => {
+    const res = await fetch(base + path, {
+      method, headers: { 'Content-Type': 'application/json', cookie }, body: body && JSON.stringify(body),
+    });
+    if (res.headers.get('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+    return res;
+  };
+  try {
+    await call('/api/admin/login', 'POST', { password: process.env.ADMIN_PASSWORD });
+    const { id } = await (await call('/api/admin/products', 'POST', { name: '감말랭이', price: 20000 })).json();
+    await call('/api/orders', 'POST', { product_id: id, quantity: 1, buyer_name: '김', phone: '010', address: '서울' });
+
+    assert.strictEqual((await call(`/api/admin/products/${id}`, 'PATCH', { name: '  ' })).status, 400);
+    assert.strictEqual((await call(`/api/admin/products/${id}`, 'PATCH', { price: -1 })).status, 400);
+    assert.strictEqual((await call(`/api/admin/products/${id}`, 'PATCH', { price: 'abc' })).status, 400);
+    assert.strictEqual((await call('/api/admin/products/999', 'PATCH', { name: 'x' })).status, 404);
+
+    const ok = await call(`/api/admin/products/${id}`, 'PATCH',
+      { name: '감말랭이 선물세트', price: '25000', description: '새 설명', image_url: 'https://example.com/a.jpg' });
+    assert.strictEqual(ok.status, 200);
+    const [p] = await (await call('/api/products')).json();
+    assert.deepStrictEqual([p.name, p.price, p.description, p.image_url],
+      ['감말랭이 선물세트', 25000, '새 설명', 'https://example.com/a.jpg']);
+
+    const [o] = await (await call('/api/admin/orders')).json();
+    assert.strictEqual(o.product_name, '감말랭이'); // 주문 당시 이름 유지
+  } finally {
+    server.close();
+  }
+});

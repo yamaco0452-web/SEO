@@ -96,17 +96,42 @@ $('#changes-table').addEventListener('click', async (e) => {
 });
 
 function renderProducts() {
-  $('#products-table').innerHTML = '<tr><th>번호</th><th>상품명</th><th>가격</th><th>판매</th><th>공유 링크</th></tr>' +
+  $('#products-table').innerHTML = '<tr><th>번호</th><th>상품명</th><th>가격</th><th>판매</th><th>공유 링크</th><th></th></tr>' +
     (products.map((p) => `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td>${won(p.price)}원</td>
       <td><label style="margin:0"><input type="checkbox" style="width:auto" data-active="${p.id}" ${p.active ? 'checked' : ''}> 판매 중</label></td>
-      <td><button class="ghost small" data-copy="${location.origin}/p/${p.id}">링크 복사</button></td></tr>`).join('') ||
-      '<tr><td colspan="5" class="muted">상품이 없어요.</td></tr>');
+      <td><button class="ghost small" data-copy="${location.origin}/p/${p.id}">링크 복사</button></td>
+      <td><button class="ghost small" data-edit="${p.id}">수정</button></td></tr>`).join('') ||
+      '<tr><td colspan="6" class="muted">상품이 없어요.</td></tr>');
 }
 $('#products-table').addEventListener('click', async (e) => {
+  if (e.target.dataset.edit) return startEdit(Number(e.target.dataset.edit));
   if (!e.target.dataset.copy) return;
   await navigator.clipboard.writeText(e.target.dataset.copy);
   e.target.textContent = '복사됨';
 });
+
+// 상품 수정: 표의 '수정'을 누르면 위 폼에 값이 채워지고, 저장하면 고쳐진다.
+let editingId = null;
+function startEdit(id) {
+  const p = products.find((x) => x.id === id);
+  const f = $('#product-form');
+  editingId = id;
+  for (const k of ['name', 'price', 'image_url', 'description']) f[k].value = p[k] ?? '';
+  $('#product-form-title').textContent = `상품 수정 (${p.id}번)`;
+  $('#product-submit').textContent = '저장';
+  $('#product-cancel').classList.remove('hidden');
+  f.scrollIntoView({ behavior: 'smooth' });
+  f.name.focus();
+}
+function endEdit() {
+  editingId = null;
+  $('#product-form').reset();
+  $('#product-form-title').textContent = '상품 등록';
+  $('#product-submit').textContent = '등록';
+  $('#product-cancel').classList.add('hidden');
+  $('#product-err').textContent = '';
+}
+$('#product-cancel').addEventListener('click', endEdit);
 $('#products-table').addEventListener('change', async (e) => {
   if (!e.target.dataset.active) return;
   await api(`/api/admin/products/${e.target.dataset.active}`, { method: 'PATCH', body: { active: e.target.checked ? 1 : 0 } });
@@ -116,9 +141,13 @@ $('#products-table').addEventListener('change', async (e) => {
 // ---------- 폼 ----------
 $('#product-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  await api('/api/admin/products', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
-  e.target.reset();
-  refresh();
+  const body = Object.fromEntries(new FormData(e.target));
+  try {
+    if (editingId) await api(`/api/admin/products/${editingId}`, { method: 'PATCH', body });
+    else await api('/api/admin/products', { method: 'POST', body });
+    endEdit();
+    refresh();
+  } catch (err) { $('#product-err').textContent = err.message; }
 });
 
 $('#manual-order').addEventListener('submit', async (e) => {
