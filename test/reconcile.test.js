@@ -71,7 +71,7 @@ test('엑셀: 1번째 시트는 발송목록 한 건당 한 줄, 2번째 시트�
   const [s1, s2] = wb.worksheets;
   assert.strictEqual(s1.name, '발송목록');
   assert.strictEqual(s2.name, '제외목록');
-  const rows = s1.getSheetValues().slice(2).map((r) => [r[1], r[5], r[6], r[7]]);
+  const rows = s1.getSheetValues().slice(2).map((r) => [r[1], r[5], r[6], r[8]]);
   assert.deepStrictEqual(rows, [
     ['S01', P, 2, '경비실'],
     ['S02', P, 2, ''],
@@ -162,6 +162,64 @@ test('API: 상품 수정 (잘못된 값은 막고, 기존 주문의 상품명은
 
     const [o] = await (await call('/api/admin/orders')).json();
     assert.strictEqual(o.product_name, '감말랭이'); // 주문 당시 이름 유지
+  } finally {
+    server.close();
+  }
+});
+
+test('API: 용량별 가격, 최소 주문 수량, 상품별 발송 합계', async () => {
+  process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
+  const server = createApp(openDb(':memory:')).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookie = '';
+  const call = async (path, method = 'GET', body) => {
+    const res = await fetch(base + path, {
+      method, headers: { 'Content-Type': 'application/json', cookie }, body: body && JSON.stringify(body),
+    });
+    if (res.headers.get('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+    return res;
+  };
+  const buyer = { buyer_name: '서', phone: '010', address: '청도' };
+  try {
+    await call('/api/admin/login', 'POST', { password: process.env.ADMIN_PASSWORD });
+    const salad = (await (await call('/api/admin/products', 'POST',
+      { name: '무농약 허브샐러드 200g', price: 4500, unit: '팩', min_qty: 2 })).json()).id;
+    const rucola = (await (await call('/api/admin/products', 'POST',
+      { name: '루꼴라', unit: '팩', options_text: '50g=3500\n100g=5,000원' })).json()).id;
+    assert.strictEqual((await call('/api/admin/products', 'POST', { name: 'x', options_text: '50g 3500' })).status, 400);
+
+    const [, r] = await (await call('/api/products')).json();
+    assert.deepStrictEqual(r.options, [{ label: '50g', price: 3500 }, { label: '100g', price: 5000 }]);
+    assert.strictEqual(r.price, 3500); // 대표 가격 = 가장 싼 옵션
+
+    // 최소 수량
+    const one = await call('/api/orders', 'POST', { product_id: salad, quantity: 1, ...buyer });
+    assert.strictEqual(one.status, 400);
+    assert.match((await one.json()).error, /2팩부터/);
+    const o1 = await (await call('/api/orders', 'POST', { product_id: salad, quantity: 2, ...buyer })).json();
+    assert.strictEqual(o1.amount, 9000);
+
+    // 용량 선택
+    assert.strictEqual((await call('/api/orders', 'POST', { product_id: rucola, quantity: 1, ...buyer })).status, 400);
+    assert.strictEqual((await call('/api/orders', 'POST', { product_id: rucola, option: '1kg', quantity: 1, ...buyer })).status, 400);
+    const o2 = await (await call('/api/orders', 'POST', { product_id: rucola, option: '100g', quantity: 2, ...buyer })).json();
+    assert.strictEqual(o2.amount, 10000);
+    assert.strictEqual(o2.productName, '루꼴라 100g');
+
+    // 판매자 직접 등록은 최소 수량 예외
+    const m = await call('/api/admin/orders', 'POST', { product_id: salad, quantity: 1, buyer_name: '김', address: '서울', paid: true });
+    assert.strictEqual(m.status, 200);
+
+    for (const id of ['S01', 'S02']) await call(`/api/admin/orders/${id}`, 'PATCH', { paid: true });
+    const ship = await (await call('/api/admin/shipping')).json();
+    assert.deepStrictEqual(ship.byProduct, [
+      { product_name: '무농약 허브샐러드 200g', unit: '팩', quantity: 3 },
+      { product_name: '루꼴라 100g', unit: '팩', quantity: 2 },
+    ]);
+
+    const page = await (await call(`/p/${rucola}`)).text();
+    assert.match(page, /value="100g" data-price="5000"/);
+    assert.match(await (await call(`/p/${salad}`)).text(), /2팩부터 주문할 수 있어요/);
   } finally {
     server.close();
   }

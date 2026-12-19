@@ -1,11 +1,15 @@
 const main = document.querySelector('.product');
-const price = Number(main.dataset.price);
 const form = document.getElementById('order-form');
 const totalEl = document.getElementById('total');
 
-form.quantity.addEventListener('input', () => {
+// 고른 용량의 가격 x 수량
+function updateTotal() {
+  const opt = form.querySelector('input[name=option]:checked');
+  const price = Number(opt ? opt.dataset.price : main.dataset.price);
   totalEl.textContent = (price * (Number(form.quantity.value) || 0)).toLocaleString('ko-KR');
-});
+}
+form.addEventListener('input', updateTotal);
+updateTotal();
 
 document.getElementById('share').addEventListener('click', async (e) => {
   const url = location.href;
@@ -33,10 +37,12 @@ form.addEventListener('submit', async (e) => {
   form.classList.add('hidden');
   done.innerHTML = `<h2>주문이 접수됐어요</h2>
     <p>주문번호 <b></b></p>
+    <p>상품 <span id="done-product"></span></p>
     <p>입금하실 금액 <b>${data.amount.toLocaleString('ko-KR')}원</b></p>
     <p>입금 계좌 <b></b></p>
     <p class="muted">입금이 확인되면 발송해 드려요. 변경이나 취소는 주문번호와 함께 문자/DM으로 알려 주세요.</p>`;
   const bs = done.querySelectorAll('b');
   bs[0].textContent = data.id;
+  document.getElementById('done-product').textContent = `${data.productName} ${body.quantity}${data.unit}`;
   bs[2].textContent = data.bankAccount;
 });

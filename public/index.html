@@ -35,8 +35,8 @@
     document.getElementById('empty').classList.toggle('hidden', items.length > 0);
     document.getElementById('list').innerHTML = items.map((p) => `
       <a class="item" href="/p/${p.id}">
-        ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : '<span class="noimg"></span>'}
-        <div>${esc(p.name)}<br><span class="price">${p.price.toLocaleString('ko-KR')}원</span></div>
+        ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : '<span class="noimg">🌿<small>사진 준비 중</small></span>'}
+        <div>${esc(p.name)}<br><span class="price">${p.price.toLocaleString('ko-KR')}원${p.options.length > 1 ? '~' : ''}</span>${p.min_qty > 1 ? `<br><span class="muted">${p.min_qty}${esc(p.unit)}부터</span>` : ''}</div>
       </a>`).join('');
   });
 </script>

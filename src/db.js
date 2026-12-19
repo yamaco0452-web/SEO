@@ -38,6 +38,16 @@ function openDb(file = process.env.DB_FILE || path.join(__dirname, '..', 'data',
       note TEXT DEFAULT ''
     );
   `);
+  // 예전 데이터베이스에 새 칸 추가
+  const addColumn = (table, col, def) => {
+    if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  };
+  addColumn('products', 'unit', "TEXT NOT NULL DEFAULT '팩'");
+  addColumn('products', 'min_qty', 'INTEGER NOT NULL DEFAULT 1');
+  addColumn('products', 'options', "TEXT NOT NULL DEFAULT '[]'"); // [{label, price}]
+  addColumn('orders', 'unit', "TEXT NOT NULL DEFAULT ''");
   return db;
 }
 

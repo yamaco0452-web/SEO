@@ -30,6 +30,7 @@
     <div data-pane="ship">
       <div class="card">
         <p class="summary" id="ship-summary"></p>
+        <div class="by-product" id="ship-by-product"></div>
         <p class="muted">주문서와 고객 변경 요청을 주문번호로 대조해 마지막 요청을 반영했어요.
           취소, 발송 보류, 미입금, 배송지 누락 건은 제외 목록에 있어요.</p>
         <div class="row">
@@ -50,6 +51,7 @@
         <h3>주문 직접 등록 <span class="muted">(인스타 DM, 전화로 받은 주문)</span></h3>
         <div class="row">
           <label>상품 <select name="product_id" id="manual-product"></select></label>
+          <label id="manual-option-wrap">용량 <select name="option" id="manual-option"></select></label>
           <label>수량 <input name="quantity" type="number" min="1" value="1" required></label>
           <label>받는 분 <input name="buyer_name" required></label>
           <label>연락처 <input name="phone"></label>
@@ -95,9 +97,13 @@
       <form id="product-form" class="card">
         <h3 id="product-form-title">상품 등록</h3>
         <div class="row">
-          <label>상품명 <input name="name" required></label>
-          <label>가격(원) <input name="price" type="number" min="0" required></label>
+          <label>상품명 <input name="name" required placeholder="예: 무농약 허브샐러드 200g"></label>
+          <label>가격(원) <input name="price" type="number" min="0" placeholder="용량별 가격을 쓰면 비워 두세요"></label>
+          <label>단위 <input name="unit" value="팩" placeholder="팩, 봉, 박스"></label>
+          <label>최소 주문 수량 <input name="min_qty" type="number" min="1" value="1"></label>
         </div>
+        <label>용량별 가격 <span class="muted">(용량이 여러 개일 때만. 한 줄에 하나씩, 예: 50g=3500)</span>
+          <textarea name="options_text" rows="3" placeholder="50g=3500&#10;100g=5000"></textarea></label>
         <label>사진 주소(URL) <input name="image_url" placeholder="https://..."></label>
         <label>설명 <textarea name="description" rows="3"></textarea></label>
         <div class="row">

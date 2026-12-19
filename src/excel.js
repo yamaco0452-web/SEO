@@ -12,6 +12,7 @@ async function shippingWorkbook({ ship, excluded }, productNameFallback = '') {
     { header: '배송지', key: 'address', width: 44 },
     { header: '상품명', key: 'product_name', width: 22 },
     { header: '수량', key: 'quantity', width: 8 },
+    { header: '단위', key: 'unit', width: 6 },
     { header: '배송메모', key: 'memo', width: 24 },
   ];
   for (const o of ship) {

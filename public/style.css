@@ -47,3 +47,11 @@ th { color: var(--muted); font-weight: 600; }
 .muted { color: var(--muted); font-size: 13px; }
 .err { color: #b91c1c; }
 .farm img { width: 100%; max-width: 480px; border-radius: 12px; display: block; margin: 0 auto; }
+fieldset.opts { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; padding: 4px 12px 8px; }
+fieldset.opts legend { color: var(--muted); font-size: 14px; padding: 0 4px; }
+fieldset.opts label { display: flex; gap: 8px; align-items: center; color: var(--fg); font-size: 16px; }
+fieldset.opts input { width: auto; }
+.by-product { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+.by-product span { background: #eef3ea; color: var(--accent); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+.item .noimg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #eef3ea; font-size: 44px; }
+.item .noimg small { font-size: 13px; color: var(--muted); }

@@ -50,7 +50,14 @@ function buildShippingList(orders, changes) {
     else ship.push(final);
   }
   const totalQuantity = ship.reduce((sum, o) => sum + Number(o.quantity), 0);
-  return { ship, excluded, count: ship.length, totalQuantity };
+  // 상품(용량)별 합계: 포장할 때 보는 숫자
+  const byProduct = [];
+  for (const o of ship) {
+    let row = byProduct.find((r) => r.product_name === o.product_name && r.unit === (o.unit || ''));
+    if (!row) byProduct.push((row = { product_name: o.product_name, unit: o.unit || '', quantity: 0 }));
+    row.quantity += Number(o.quantity);
+  }
+  return { ship, excluded, count: ship.length, totalQuantity, byProduct };
 }
 
 module.exports = { CHANGEABLE_FIELDS, applyChanges, exclusionReasons, buildShippingList };
